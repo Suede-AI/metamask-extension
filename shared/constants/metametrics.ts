@@ -1465,3 +1465,8 @@ export enum ScreenViewedEntryPoint {
   SubtabClick = 'subtab_click',
   BottomNavClick = 'bottom_nav_click',
 }
+
+export enum ActivityDetailsLocation {
+  Activity = 'activity',
+  AssetDetails = 'asset_details',
+}

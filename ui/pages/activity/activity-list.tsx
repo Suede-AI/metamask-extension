@@ -10,11 +10,14 @@ import { useFormatters } from '../../hooks/useFormatters';
 import { useI18nContext } from '../../hooks/useI18nContext';
 import { useItemInView } from '../../hooks/useItemInView';
 import { useEventListener } from '../../hooks/useEventListener';
+import type { CaipAssetType } from '@metamask/utils';
 import {
+  ActivityDetailsLocation,
   MetaMetricsEventCategory,
   MetaMetricsEventName,
   ScreenViewedEntryPoint,
 } from '../../../shared/constants/metametrics';
+import { getChainIdFromAssetId } from '../../../shared/lib/asset-utils';
 import { useAnalytics } from '../../hooks/useAnalytics';
 import type { ActivityListItem } from '../../../shared/lib/activity/types';
 // eslint-disable-next-line import-x/no-restricted-paths
@@ -109,15 +112,36 @@ export function ActivityList({
       return;
     }
 
+    const destinationChainId =
+      item.type === 'bridge'
+        ? getChainIdFromAssetId(
+            item.data.destinationToken?.assetId as CaipAssetType,
+          )
+        : undefined;
+
+    /* eslint-disable @typescript-eslint/naming-convention -- Segment event properties use snake_case */
     trackEvent(
       createEventBuilder(MetaMetricsEventName.ActivityDetailsOpened)
         .addCategory(MetaMetricsEventCategory.Navigation)
         .addProperties({
-          // eslint-disable-next-line @typescript-eslint/naming-convention
           activity_type: item.type,
+          transaction_type: item.type,
+          transaction_status: {
+            pending: 'pending',
+            success: 'confirmed',
+            failed: 'failed',
+            cancelled: 'dropped',
+          }[item.status],
+          location:
+            filter && 'assetId' in filter
+              ? ActivityDetailsLocation.AssetDetails
+              : ActivityDetailsLocation.Activity,
+          chain_id_source: item.chainId,
+          chain_id_destination: destinationChainId ?? item.chainId,
         })
         .build(),
     );
+    /* eslint-enable @typescript-eslint/naming-convention */
 
     setSelectedItem(item);
 
